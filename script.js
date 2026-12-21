@@ -4,20 +4,19 @@
   function start() {
     const form = document.getElementById('eat-form');
     const input = document.getElementById('food-input');
-    const btn = document.getElementById('eat-btn');
+    const swallowBtn = document.getElementById('swallow-btn');
+    const slurpBtn = document.getElementById('slurp-btn');
     const cravingBtn = document.getElementById('craving-btn');
     const chomper = document.getElementById('chomper');
     const biteItem = document.getElementById('bite-item');
     const prompt = document.getElementById('prompt');
-    const meal = document.getElementById('meal');
-    const actionGroup = document.getElementById('actions');
     const reaction = document.getElementById('reaction');
     const receipt = document.getElementById('receipt');
     const logEl = document.getElementById('log');
     const countEl = document.getElementById('count');
     const resetBtn = document.getElementById('reset-btn');
 
-    const required = { form, input, btn, cravingBtn, chomper, biteItem, prompt, meal, actionGroup, reaction, receipt, logEl, countEl, resetBtn };
+    const required = { form, input, swallowBtn, slurpBtn, cravingBtn, chomper, biteItem, prompt, reaction, receipt, logEl, countEl, resetBtn };
     const missing = Object.keys(required).filter((k) => !required[k]);
     if (missing.length) {
       console.error('Eat Anything: missing elements: ' + missing.join(', '));
@@ -140,6 +139,7 @@
       'The grill has never been so proud.'
     ];
     const chefClosers = [
+      'I am so proud of your order.',
       'Outstanding bite.',
       'Five stars across all tables.',
       'Truly a memorable performance.',
@@ -255,9 +255,10 @@
       }
     ];
 
+    // The three one-click ways to eat. Each has its own sound, verbs, and aftermath lines.
     const ACTIONS = {
       crunch: {
-        label: 'Crunch it up',
+        label: 'Crunch it',
         verb: 'crunched',
         sound: crunchSound,
         aftermath: [
@@ -277,8 +278,8 @@
         ]
       },
       slurp: {
-        label: 'Drink it or Slurp',
-        verb: 'drank',
+        label: 'Slurp it',
+        verb: 'slurped',
         sound: slurpSound,
         aftermath: [
           'Your tongue is buzzing and will be for an hour.',
@@ -290,7 +291,6 @@
 
     let history = load();
     let audioCtx = null;
-    let pendingFood = null;
 
     function load() {
       try {
@@ -428,15 +428,6 @@
       const detail = 'Your ' + profile.label.toLowerCase() + ' technique earned a ' + profile.rating + ' out of 10 from the kitchen.';
       return 'Order complete! You just ' + action.verb + ' ' + name + '. ' + opener + ' ' + detail + ' ' + closer;
     }
-
-    function updateButton() {
-      const value = input.value.trim();
-      btn.textContent = value ? 'Eat ' + value : 'Eat it';
-      const intensity = Math.min(value.length / 30, 1);
-      btn.style.setProperty('--shake', intensity.toFixed(2));
-    }
-    input.addEventListener('input', updateButton);
-    updateButton();
 
     function getCtx() {
       try {
@@ -610,34 +601,6 @@
       noiseBurst(ctx, t, 0.012, 'highpass', 3000 + (code % 7) * 400, 0.08, 1);
     }
 
-    function rattle(ctx, t, intensity) {
-      const n = 2 + Math.round(intensity * 5);
-      for (let i = 0; i < n; i++) {
-        noiseBurst(ctx, t + i * 0.05, 0.02, 'bandpass', 1500 + Math.random() * 1000, 0.1 + intensity * 0.2, 3);
-      }
-    }
-
-    let lastHoverAt = 0;
-    btn.addEventListener('pointerenter', () => {
-      if (!audioCtx) return;
-      const now = performance.now();
-      if (now - lastHoverAt < 120) return;
-      lastHoverAt = now;
-      const ctx = getCtx();
-      if (!ctx) return;
-      const intensity = parseFloat(btn.style.getPropertyValue('--shake')) || 0;
-      safely(() => rattle(ctx, ctx.currentTime + 0.005, intensity));
-    });
-
-    function hoverBlip() {
-      if (!audioCtx) return;
-      const ctx = getCtx();
-      if (!ctx) return;
-      safely(() => tone(ctx, ctx.currentTime + 0.005, 0.08, 'sine', 880, 1320, 0.05));
-    }
-    cravingBtn.addEventListener('focus', hoverBlip);
-    cravingBtn.addEventListener('pointerenter', hoverBlip);
-
     function acidSizzle(ctx, t) {
       for (let i = 0; i < 18; i++) {
         noiseBurst(ctx, t + Math.random() * 0.9, 0.03, 'highpass', 3000 + Math.random() * 4000, 0.35, 2);
@@ -767,31 +730,27 @@
       receipt.classList.toggle('hazard', Boolean(hazardous));
     }
 
-    function showMeal(food) {
-      pendingFood = food;
-      prompt.textContent = 'You just put ' + food + ' in your mouth.';
-      meal.hidden = false;
-      const first = actionGroup.querySelector('button');
-      if (first) first.focus();
-    }
-
-    function hideMeal() {
-      pendingFood = null;
-      meal.hidden = true;
-      prompt.textContent = '';
-    }
-
-    function consume(actionKey) {
-      const food = pendingFood;
+    // One click: eat the typed item with the chosen verb, right away.
+    function eatNow(actionKey) {
       const action = ACTIONS[actionKey];
-      if (!food || !action) return;
-      hideMeal();
-
+      if (!action) return;
+      const food = input.value.trim();
       const ctx = getCtx();
+
+      if (!food) {
+        if (ctx) safely(() => voidGulp(ctx));
+        prompt.textContent = '';
+        setReceipt('', false);
+        setReaction('You ate nothing. The void took a bite out of your silence.', false);
+        input.focus();
+        return;
+      }
+
       const hazard = findHazard(food);
       const name = food.length > 40 ? food.slice(0, 40) + '...' : food;
       const profile = buildProfile(food);
 
+      safely(() => animateBite(food));
       if (ctx) {
         safely(() => action.sound(ctx, profile));
         if (hazard) safely(() => hazard.audio(ctx, ctx.currentTime + 0.6));
@@ -802,8 +761,9 @@
       const aftermath = action.aftermath[Math.floor(profile.rand() * action.aftermath.length)];
       const rating = hazard ? Math.floor(Math.random() * 4) + 1 : profile.rating;
       const verdict = hazard ? hazard.verdict : profile.label;
-
       const chefMessage = buildChefMessage(food, actionKey, profile);
+
+      prompt.textContent = 'You just put ' + name + ' in your mouth and ' + action.verb + ' it!';
       setReceipt(chefMessage, Boolean(hazard));
       setReaction(flavor + ' ' + aftermath, Boolean(hazard));
 
@@ -816,47 +776,19 @@
         forbidden: Boolean(hazard),
         review: flavor + ' ' + aftermath
       });
+
+      input.value = '';
       input.focus();
     }
 
-    // Single eat path. Called from the button click (which also covers Enter in the input).
-    function eatFromInput() {
-      const food = input.value.trim();
-      const ctx = getCtx();
-
-      if (!food) {
-        if (ctx) safely(() => voidGulp(ctx));
-        setReaction('You ate nothing. The void took a bite out of your silence.', false);
-        input.focus();
-        return;
-      }
-
-      safely(() => animateBite(food));
-      setReaction('', false);
-      setReceipt('', false);
-      showMeal(food);
-      input.value = '';
-      updateButton();
-    }
-
-    // Click on the eat button handles mouse, touch, keyboard, and Enter in the field.
-    // preventDefault stops the form's native submit, so the handler runs exactly once.
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      eatFromInput();
-    });
-
-    // Fallback for any path that submits the form without a click on the button.
+    // Enter in the text field submits the form, which eats with Crunch (the first submit button).
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      eatFromInput();
+      eatNow('crunch');
     });
 
-    actionGroup.addEventListener('click', (e) => {
-      const target = e.target.closest('button[data-action]');
-      if (!target) return;
-      consume(target.getAttribute('data-action'));
-    });
+    swallowBtn.addEventListener('click', () => eatNow('swallow'));
+    slurpBtn.addEventListener('click', () => eatNow('slurp'));
 
     input.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -870,7 +802,6 @@
     cravingBtn.addEventListener('click', () => {
       const picked = generateCraving();
       input.value = picked;
-      updateButton();
       const ctx = getCtx();
       if (ctx) {
         safely(() => {
@@ -881,7 +812,7 @@
           });
         });
       }
-      setReaction('Forbidden craving: ' + picked + '. Hit the button if you dare.', false);
+      setReaction('Forbidden craving: ' + picked + '. Pick a way to eat it if you dare.', false);
       input.focus();
     });
 
@@ -890,7 +821,7 @@
       history = [];
       save();
       renderLog();
-      hideMeal();
+      prompt.textContent = '';
       setReceipt('', false);
       const ctx = getCtx();
       if (ctx) {
