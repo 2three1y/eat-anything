@@ -11,6 +11,7 @@
   const meal = document.getElementById('meal');
   const actionGroup = document.getElementById('actions');
   const reaction = document.getElementById('reaction');
+  const receipt = document.getElementById('receipt');
   const logEl = document.getElementById('log');
   const countEl = document.getElementById('count');
   const resetBtn = document.getElementById('reset-btn');
@@ -27,6 +28,16 @@
     'car battery', 'neutron star', 'lego', 'jet fuel', 'mothballs', 'a traffic cone',
     'WD-40', 'sidewalk chalk', 'drywall', 'a rubber duck', 'hot tar', 'bleach',
     'the Wi-Fi router', 'a thumbtack', 'a bowling ball'
+  ];
+
+  // Customer reviews printed on the chef's receipt
+  const customerReviews = [
+    'Would crunch again. The kitchen is still haunted.',
+    'Five stars. Please do not bring the fork back.',
+    'My dog refused to sit near me afterward. Chef, I am proud of you too.',
+    'Delicious in a way that my dentist will need to discuss with me.',
+    'The waiter asked if I wanted it to go. I said I was going to be it.',
+    'Tasted like a decision I will be making for years.'
   ];
 
   // Flavor vocabulary used by the universal review generator
@@ -139,7 +150,7 @@
       ]
     },
     slurp: {
-      label: 'Drink it / Slurp',
+      label: 'Drink it or Slurp',
       sound: slurpSound,
       aftermath: [
         'Your tongue is buzzing and will be for an hour.',
@@ -164,6 +175,15 @@
 
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history)); } catch (e) { /* storage unavailable */ }
+  }
+
+  // Runs a sound or decoration step. A failure here must never block the UI.
+  function safely(fn) {
+    try {
+      fn();
+    } catch (e) {
+      if (window.console) console.warn('Eat Anything: sound step skipped', e);
+    }
   }
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -253,7 +273,7 @@
     const texture = pickFrom(TEXTURES, r);
     const flavorA = pickFrom(FLAVORS, r);
     const flavorB = pickFrom(FLAVORS, r);
-    const soundLine = 'Sound profile: ' + p.label + ', ' + Math.round(p.pitch) + ' Hz base, crunch ' + Math.round(p.crunchiness * 100) + '%, squish ' + Math.round(p.squish * 100) + '%.';
+    const soundLine = 'Sound profile: ' + p.label + ', ' + Math.round(p.pitch) + ' Hz base, crunch ' + Math.round(p.crunchiness * 100) + ' percent, squish ' + Math.round(p.squish * 100) + ' percent.';
     return name + ' has a ' + texture + ' texture with notes of ' + flavorA + ' and ' + flavorB + '. ' + soundLine;
   }
 
@@ -276,13 +296,17 @@
   updateButton();
 
   function getCtx() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      audioCtx = new AC();
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) {
+      return null;
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    return audioCtx;
   }
 
   function noiseBuffer(ctx, duration) {
@@ -383,7 +407,7 @@
     if (p.burp) burp(ctx, at + 0.6);
   }
 
-  // Drink it / Slurp: acidic sizzle, a rising liquid slurp sweep, and gurgle bubbles
+  // Drink it or Slurp: acidic sizzle, a rising liquid slurp sweep, and gurgle bubbles
   function slurpSound(ctx, p) {
     const t = ctx.currentTime + 0.02;
     const r = p.rand;
@@ -586,7 +610,7 @@
       strong.textContent = h.food + (h.forbidden ? ' (Forbidden)' : '');
       const small = document.createElement('small');
       const actionPart = h.action ? h.action + ' | ' : '';
-      small.textContent = actionPart + h.verdict + ' | Rating ' + h.rating + '/10 | Aftertaste: ' + h.aftertaste;
+      small.textContent = actionPart + h.verdict + ' | Rating ' + h.rating + ' out of 10 | Aftertaste: ' + h.aftertaste;
       li.appendChild(strong);
       li.appendChild(small);
       if (h.review) {
@@ -617,6 +641,12 @@
     reaction.classList.toggle('hazard', Boolean(hazardous));
   }
 
+  // Dedicated chef receipt region. Only completed orders are announced here.
+  function setReceipt(text, hazardous) {
+    receipt.textContent = text;
+    receipt.classList.toggle('hazard', Boolean(hazardous));
+  }
+
   // ---- Two-phase flow: put in mouth, then choose how to consume it ----
 
   function showMeal(food) {
@@ -645,21 +675,28 @@
     const profile = buildProfile(food);
 
     if (ctx) {
-      action.sound(ctx, profile);
-      if (hazard) hazard.audio(ctx, ctx.currentTime + 0.6);
+      safely(() => action.sound(ctx, profile));
+      if (hazard) safely(() => hazard.audio(ctx, ctx.currentTime + 0.6));
     }
 
     const review = buildReview(name, profile);
     const flavor = hazard ? pick(hazard.notes) : review;
     const aftermath = action.aftermath[Math.floor(profile.rand() * action.aftermath.length)];
-    const resultText = 'You just ate a ' + name + ' (' + action.label + '). ' + flavor + ' ' + aftermath;
-    const verdict = hazard ? hazard.verdict : profile.label;
+    const reviewLine = pickFrom(customerReviews, profile.rand);
     const rating = hazard ? Math.floor(Math.random() * 4) + 1 : profile.rating;
+    const verdict = hazard ? hazard.verdict : profile.label;
 
-    setReaction(resultText, Boolean(hazard));
+    // Chef receipt: the single polite announcement for a completed order
+    const receiptText = 'Order complete! You just ate ' + name + ' (' + action.label + '). ' +
+      'I am so proud of your order! ' + reviewLine;
+    setReceipt(receiptText, Boolean(hazard));
+
+    // Main reaction keeps the flavor and aftermath detail, without a second announcement
+    setReaction(flavor + ' ' + aftermath, Boolean(hazard));
+
     addLog({
       food: food,
-      text: resultText,
+      text: receiptText,
       verdict: verdict,
       action: action.label,
       rating: rating,
@@ -675,14 +712,15 @@
     const ctx = getCtx();
 
     if (!food) {
-      if (ctx) voidGulp(ctx);
+      if (ctx) safely(() => voidGulp(ctx));
       setReaction('You ate nothing. The void took a bite out of your silence.', false);
       input.focus();
       return;
     }
 
-    animateBite(food);
+    safely(() => animateBite(food));
     setReaction('', false);
+    setReceipt('', false);
     showMeal(food);
     input.value = '';
     updateButton();
@@ -698,9 +736,9 @@
   input.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Backspace') {
-      typeTick(0, true);
+      safely(() => typeTick(0, true));
     } else if (e.key.length === 1) {
-      typeTick(e.key.charCodeAt(0), false);
+      safely(() => typeTick(e.key.charCodeAt(0), false));
     }
   });
 
@@ -711,10 +749,12 @@
     updateButton();
     const ctx = getCtx();
     if (ctx) {
-      const base = 220 + (hashString(pickedCraving) % 880);
-      const t = ctx.currentTime + 0.01;
-      [1, 1.25, 1.5, 2].forEach((mult, i) => {
-        tone(ctx, t + i * 0.07, 0.12, 'triangle', base * mult, base * mult * 1.01, 0.12);
+      safely(() => {
+        const base = 220 + (hashString(pickedCraving) % 880);
+        const t = ctx.currentTime + 0.01;
+        [1, 1.25, 1.5, 2].forEach((mult, i) => {
+          tone(ctx, t + i * 0.07, 0.12, 'triangle', base * mult, base * mult * 1.01, 0.12);
+        });
       });
     }
     setReaction('Forbidden craving: ' + pickedCraving + '. Hit the button if you dare.', false);
@@ -727,11 +767,14 @@
     save();
     renderLog();
     hideMeal();
+    setReceipt('', false);
     const ctx = getCtx();
     if (ctx) {
-      const t = ctx.currentTime + 0.01;
-      noiseBurst(ctx, t, 0.4, 'highpass', 2000, 0.4, 1);
-      tone(ctx, t, 0.6, 'sawtooth', 880, 110, 0.1);
+      safely(() => {
+        const t = ctx.currentTime + 0.01;
+        noiseBurst(ctx, t, 0.4, 'highpass', 2000, 0.4, 1);
+        tone(ctx, t, 0.6, 'sawtooth', 880, 110, 0.1);
+      });
     }
     setReaction('History cleared. Your stomach forgives you.', false);
   });
