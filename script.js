@@ -30,20 +30,69 @@
     'the Wi-Fi router', 'a thumbtack', 'a bowling ball'
   ];
 
-  // Customer reviews printed on the chef's receipt
-  const customerReviews = [
-    'Would crunch again. The kitchen is still haunted.',
-    'Five stars. Please do not bring the fork back.',
-    'My dog refused to sit near me afterward. Chef, I am proud of you too.',
-    'Delicious in a way that my dentist will need to discuss with me.',
-    'The waiter asked if I wanted it to go. I said I was going to be it.',
-    'Tasted like a decision I will be making for years.'
-  ];
-
   // Flavor vocabulary used by the universal review generator
   const TEXTURES = ['gritty', 'silky', 'springy', 'brittle', 'gooey', 'fizzy', 'fibrous', 'waxy', 'glassy', 'spongy', 'static-charged', 'hollow'];
   const FLAVORS = ['burnt toast', 'rain on hot metal', 'old pennies', 'cotton candy', 'dying fireworks', 'wet cardboard', 'lightning', 'sweet regret', 'licorice from the void', 'a thunderstorm', 'bubblegum on a bus seat', 'pure static', 'a library book', 'copper and nostalgia', 'mystery sauce', 'fried ozone'];
   const CATEGORY_LABELS = { metal: 'Clangy', wet: 'Gloopy', energy: 'Buzzing', crunch: 'Snappy', soft: 'Pillowy' };
+
+  // ---- Procedural chef receipt vocabulary ----
+
+  // Each action has several sentence shapes. {a} becomes a or an, and {item} becomes the exact item name.
+  const CHEF_SENTENCES = {
+    crunch: [
+      'You just crunched {a} {item} into tiny pieces.',
+      'You just crunched up {a} {item} like it owed you money.',
+      'You just crunched {a} whole {item}. The crunch was heard in the next building.',
+      'You just crunched an entire {item}. The grinder is still recovering.',
+      'You just crunched {item} with total commitment and no regrets.'
+    ],
+    swallow: [
+      'You just swallowed {a} whole {item}. Our kitchen has never seen such digestive bravery.',
+      'You just swallowed {a} {item} in one go. The staff have stopped pretending they did not see it.',
+      'You just swallowed {a} {item} whole. The gulp was audible from the walk-in freezer.',
+      'You just swallowed {item} without chewing once. The waiter is taking notes.',
+      'You just swallowed {a} {item} and gave a small respectful nod to the stomach.'
+    ],
+    slurp: [
+      'You just drank {item}. The sheer dedication of our customer base is unmatched.',
+      'You just slurped down {item}. Truly a glowing performance.',
+      'You just drank {item} straight from the glass. Our sommelier needs a moment.',
+      'You just sipped {item} like it was a fine vintage. The bartender is weeping gently.',
+      'You just drank {item} in one long pull. The ice machine is impressed.'
+    ]
+  };
+
+  // Praise based on the item's sound profile label, so the message reflects its properties
+  const PROPERTY_LINES = {
+    Clangy: 'Clangy finish, which our chef considers a compliment.',
+    Gloopy: 'Gloopy texture, handled with grace.',
+    Buzzing: 'A buzzing finish that rattled the spoons.',
+    Snappy: 'A snappy finish that made the pass applaud.',
+    Pillowy: 'A pillowy finish, which nobody on staff expected.',
+    Unclassifiable: 'Impossible to classify, and somehow still delicious.'
+  };
+
+  const CHEF_CLOSERS = [
+    'Chef is wiping away tears right now.',
+    'Five stars across all tables.',
+    'Outstanding bite.',
+    'The sous chef has written your name on the wall.',
+    'The fire marshal has been notified as a formality.',
+    'Our kitchen has never been so inspired.',
+    'A standing ovation from the dish pit.'
+  ];
+
+  const CHEF_SIGNOFFS = [
+    'I am so proud of you.',
+    'I am so proud of you, truly.',
+    'I could not be prouder of you.',
+    'I am so proud of your order.'
+  ];
+
+  // Customer reviews printed on the chef's receipt
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const pickFrom = (arr, r) => arr[Math.floor(r() * arr.length)];
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
   // Bespoke hazards keep their own notes and audio. Matched by substring.
   const HAZARDS = [
@@ -186,10 +235,6 @@
     }
   }
 
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const pickFrom = (arr, r) => arr[Math.floor(r() * arr.length)];
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
-
   // ---- Deterministic hashing: same string always gives the same sound and review ----
 
   function hashString(str) {
@@ -250,8 +295,9 @@
     const label = dominant ? CATEGORY_LABELS[dominant] : 'Unclassifiable';
 
     return {
-      rand,
-      label,
+      seed: seed,
+      rand: rand,
+      label: label,
       pitch: 110 * Math.pow(2, (seed % 3600) / 1200),
       crunchiness: clamp01(scores.crunch * 1.4 + punctShare * 0.5),
       resonance: clamp01(0.3 + vowel * 0.6),
@@ -275,6 +321,22 @@
     const flavorB = pickFrom(FLAVORS, r);
     const soundLine = 'Sound profile: ' + p.label + ', ' + Math.round(p.pitch) + ' Hz base, crunch ' + Math.round(p.crunchiness * 100) + ' percent, squish ' + Math.round(p.squish * 100) + ' percent.';
     return name + ' has a ' + texture + ' texture with notes of ' + flavorA + ' and ' + flavorB + '. ' + soundLine;
+  }
+
+  // Builds the chef's receipt message for one specific item and action.
+  // The item name, action sentence, profile label, and hazard verdict all shape the text.
+  function buildChefMessage(name, actionKey, profile, hazard) {
+    const item = name.replace(/\s+/g, ' ').trim();
+    const article = /^[aeiou]/i.test(item) ? 'an' : 'a';
+    const sentence = pick(CHEF_SENTENCES[actionKey])
+      .replace(/\{a\}/g, article)
+      .replace(/\{item\}/g, item);
+    const parts = ['Order complete!', sentence];
+    if (hazard) parts.push('Verdict: ' + hazard.verdict + '.');
+    parts.push(PROPERTY_LINES[profile.label] || PROPERTY_LINES.Unclassifiable);
+    parts.push(pick(CHEF_CLOSERS));
+    parts.push(pick(CHEF_SIGNOFFS));
+    return parts.join(' ');
   }
 
   function findHazard(food) {
@@ -641,7 +703,7 @@
     reaction.classList.toggle('hazard', Boolean(hazardous));
   }
 
-  // Dedicated chef receipt region. Only completed orders are announced here.
+  // Dedicated chef receipt region. Updates immediately on every completed order.
   function setReceipt(text, hazardous) {
     receipt.textContent = text;
     receipt.classList.toggle('hazard', Boolean(hazardous));
@@ -682,13 +744,11 @@
     const review = buildReview(name, profile);
     const flavor = hazard ? pick(hazard.notes) : review;
     const aftermath = action.aftermath[Math.floor(profile.rand() * action.aftermath.length)];
-    const reviewLine = pickFrom(customerReviews, profile.rand);
     const rating = hazard ? Math.floor(Math.random() * 4) + 1 : profile.rating;
     const verdict = hazard ? hazard.verdict : profile.label;
 
-    // Chef receipt: the single polite announcement for a completed order
-    const receiptText = 'Order complete! You just ate ' + name + ' (' + action.label + '). ' +
-      'I am so proud of your order! ' + reviewLine;
+    // Procedural chef message, tailored to this item, this action, and its profile
+    const receiptText = buildChefMessage(name, actionKey, profile, hazard);
     setReceipt(receiptText, Boolean(hazard));
 
     // Main reaction keeps the flavor and aftermath detail, without a second announcement
