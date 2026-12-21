@@ -31,11 +31,9 @@ h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); margin: 0; color: var(--accent2); te
 
 label { display: block; margin: 1.5rem 0 .5rem; font-weight: 600; }
 
-.row { display: flex; gap: .5rem; flex-wrap: wrap; }
-
 input[type="text"] {
-  flex: 1 1 260px;
-  min-width: 0;
+  display: block;
+  width: 100%;
   padding: .9rem 1rem;
   font-size: 1.1rem;
   border-radius: 12px;
@@ -51,27 +49,30 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
-/* Button shake intensity is driven by --shake (0 to 1) set from JS */
-.eat-btn {
-  --shake: 0;
-  padding: .9rem 1.4rem;
-  font-size: 1.1rem;
+/* One-click eat row, directly under the input */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: .75rem;
+}
+
+.action-btn {
+  flex: 1 1 150px;
+  padding: .85rem 1rem;
+  font-size: 1.05rem;
   font-weight: 800;
   border: 0;
   border-radius: 12px;
-  background: var(--accent);
   color: #fff;
   cursor: pointer;
   white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: shake calc(0.6s - var(--shake) * 0.45s) infinite linear;
-  transform-origin: center;
 }
-
-.eat-btn:hover { filter: brightness(1.1); }
-.eat-btn:active { transform: scale(.94); }
+.action-btn.crunch { background: var(--accent); }
+.action-btn.swallow { background: #7b4dff; }
+.action-btn.slurp { background: #1fb5a0; }
+.action-btn:hover { filter: brightness(1.1); }
+.action-btn:active { transform: scale(.96); }
 
 .craving-row {
   display: flex;
@@ -101,44 +102,6 @@ a:focus-visible {
   font-weight: 700;
   text-align: center;
   color: var(--fg);
-}
-
-.meal { margin-top: .6rem; text-align: center; }
-.meal-heading { font-size: 1.05rem; margin: 0 0 .6rem; color: var(--muted); font-weight: 600; }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .6rem;
-}
-
-.action-btn {
-  padding: .7rem 1.1rem;
-  font-size: 1rem;
-  font-weight: 700;
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  cursor: pointer;
-}
-.action-btn:nth-child(2) { background: #7b4dff; }
-.action-btn:nth-child(3) { background: #1fb5a0; }
-.action-btn:hover { filter: brightness(1.1); }
-.action-btn:active { transform: scale(.96); }
-
-@keyframes shake {
-  0%, 100% { transform: translate(0, 0) rotate(0); }
-  20% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
-  40% { transform: translate(calc(1px + var(--shake) * 4px), 0) rotate(calc(1deg + var(--shake) * 3deg)); }
-  60% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
-  80% { transform: translate(calc(1px + var(--shake) * 4px), 0) rotate(calc(1deg + var(--shake) * 3deg)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eat-btn { animation: none; }
-  .chomper, .bite-item, .mouth, .reaction.hazard { animation: none !important; }
 }
 
 .stage {
@@ -198,6 +161,10 @@ a:focus-visible {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: .7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chomper, .bite-item, .mouth, .reaction.hazard { animation: none !important; }
 }
 
 section h2 { font-size: 1.2rem; margin-top: 1.5rem; }
