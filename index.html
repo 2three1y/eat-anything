@@ -27,6 +27,17 @@
       <span class="craving-hint">Suggest something you definitely cannot eat</span>
     </div>
 
+    <p id="prompt" class="prompt" aria-live="polite" aria-atomic="true"></p>
+
+    <section id="meal" class="meal" aria-labelledby="meal-heading" hidden>
+      <h2 id="meal-heading" class="meal-heading">How do you want to eat it?</h2>
+      <div id="actions" class="actions" role="group" aria-labelledby="meal-heading">
+        <button type="button" class="action-btn" data-action="crunch">Crunch it up</button>
+        <button type="button" class="action-btn" data-action="swallow">Swallow whole</button>
+        <button type="button" class="action-btn" data-action="slurp">Drink it / Slurp</button>
+      </div>
+    </section>
+
     <div id="stage" class="stage" aria-hidden="true">
       <div id="chomper" class="chomper">
         <span class="mouth"></span>
@@ -34,14 +45,14 @@
       <div id="bite-item" class="bite-item"></div>
     </div>
 
-    <p id="reaction" class="reaction" aria-live="polite"></p>
+    <p id="reaction" class="reaction" aria-live="polite" aria-atomic="true"></p>
 
     <section aria-labelledby="log-heading">
       <h2 id="log-heading">Flavor Review Log</h2>
-      <ol id="log" class="log" aria-live="polite"></ol>
+      <ol id="log" class="log"></ol>
     </section>
 
-    <p class="counter">Things Eaten: <span id="count" aria-live="polite">0</span></p>
+    <p class="counter">Things Eaten: <span id="count">0</span></p>
     <button id="reset-btn" type="button" class="link-btn">Reset history</button>
   </main>
 

@@ -7,6 +7,9 @@
   const cravingBtn = document.getElementById('craving-btn');
   const chomper = document.getElementById('chomper');
   const biteItem = document.getElementById('bite-item');
+  const prompt = document.getElementById('prompt');
+  const meal = document.getElementById('meal');
+  const actionGroup = document.getElementById('actions');
   const reaction = document.getElementById('reaction');
   const logEl = document.getElementById('log');
   const countEl = document.getElementById('count');
@@ -16,19 +19,6 @@
   const STORAGE_KEY = 'eat-anything-history-v1';
   const emojis = ['\u{1F374}', '\u{1F60B}', '\u{1F922}', '\u{1F631}', '\u{1F525}', '\u{1F480}', '\u{1F47D}', '\u{1F916}'];
   const mouths = ['\u{1F62E}', '\u{1F604}', '\u{1F60B}', '\u{1F92E}', '\u{1F929}'];
-
-  const reactions = [
-    'Crunch! {x} tastes like a bad decision with extra sprinkles.',
-    'You ate {x}. Your stomach has filed a formal complaint.',
-    'Chomp! {x} is surprisingly crunchy. Ten out of ten, would regret.',
-    'Gulp. {x} went down like it had somewhere to be.',
-    'The {x} was gone in one bite. The fork is still judging you.',
-    'Mmm, {x}. Notes of cardboard, lightning, and nostalgia.',
-    'You swallowed {x} whole. Your ancestors are whispering.',
-    'Burp! That was {x}. It burped back.',
-    'Five stars for {x}. Two stars for the aftertaste.',
-    'Someone call a chef, {x} just achieved sentience and is delicious.'
-  ];
 
   const aftertastes = ['tingling', 'regret', 'the taste of 1997', 'pure joy', 'a faint hum', 'nothing at all', 'your childhood', 'static'];
 
@@ -128,8 +118,40 @@
     }
   ];
 
+  // The three ways to consume an item. Each has its own sound and aftermath lines.
+  const ACTIONS = {
+    crunch: {
+      label: 'Crunch it up',
+      sound: crunchSound,
+      aftermath: [
+        'Grit is lodged between your molars and it is organizing.',
+        'Your jaw is still doing the chewing motion without permission.',
+        'Fragments are in your gums. They are not leaving quietly.'
+      ]
+    },
+    swallow: {
+      label: 'Swallow whole',
+      sound: swallowSound,
+      aftermath: [
+        'It is still in there. Waving.',
+        'The choking lasted longer than the swallowing.',
+        'You felt it sink with a heavy thud and a small existential sigh.'
+      ]
+    },
+    slurp: {
+      label: 'Drink it / Slurp',
+      sound: slurpSound,
+      aftermath: [
+        'Your tongue is buzzing and will be for an hour.',
+        'The aftertaste is a fizzing gurgle that will not stop.',
+        'Your stomach is bubbling like a tiny cauldron.'
+      ]
+    }
+  };
+
   let history = load();
   let audioCtx = null;
+  let pendingFood = null;
 
   function load() {
     try {
@@ -173,7 +195,7 @@
     };
   }
 
-  // Turns ANY string into acoustic parameters and a flavor review. No word filtering.
+  // Turns ANY string into acoustic parameters. No word filtering.
   function buildProfile(raw) {
     const text = raw.toLowerCase();
     const seed = hashString(raw);
@@ -207,10 +229,9 @@
     }
     const label = dominant ? CATEGORY_LABELS[dominant] : 'Unclassifiable';
 
-    const p = {
+    return {
       rand,
       label,
-      // Base pitch between 110 Hz and 880 Hz, from the hash
       pitch: 110 * Math.pow(2, (seed % 3600) / 1200),
       crunchiness: clamp01(scores.crunch * 1.4 + punctShare * 0.5),
       resonance: clamp01(0.3 + vowel * 0.6),
@@ -225,7 +246,6 @@
       burp: rand() < 0.35,
       rating: 1 + (seed % 10)
     };
-    return p;
   }
 
   function buildReview(name, p) {
@@ -233,10 +253,16 @@
     const texture = pickFrom(TEXTURES, r);
     const flavorA = pickFrom(FLAVORS, r);
     const flavorB = pickFrom(FLAVORS, r);
-    const line = pickFrom(reactions, r).replace('{x}', name);
     const soundLine = 'Sound profile: ' + p.label + ', ' + Math.round(p.pitch) + ' Hz base, crunch ' + Math.round(p.crunchiness * 100) + '%, squish ' + Math.round(p.squish * 100) + '%.';
-    const review = name + ' has a ' + texture + ' texture with notes of ' + flavorA + ' and ' + flavorB + '. ' + soundLine;
-    return { line: line, review: review };
+    return name + ' has a ' + texture + ' texture with notes of ' + flavorA + ' and ' + flavorB + '. ' + soundLine;
+  }
+
+  function findHazard(food) {
+    const lower = food.toLowerCase();
+    for (const h of HAZARDS) {
+      if (h.match.some((m) => lower.includes(m))) return h;
+    }
+    return null;
   }
 
   // Button label and shake intensity follow the input
@@ -316,50 +342,74 @@
     osc.stop(t + 0.6);
   }
 
-  // ---- Universal sound sequence: bite -> chew -> swallow (-> burp) ----
+  // ---- Action sounds: profile drives the timbre, action decides the shape ----
 
-  function playProfile(ctx, p) {
+  // Crunch it up: fast grinding bursts, shell snaps, and a grinder rumble
+  function crunchSound(ctx, p) {
     const t = ctx.currentTime + 0.02;
     const r = p.rand;
     const base = p.pitch;
-
-    // Bite: optional metal clang, then a snap
-    if (p.metal > 0.3) {
-      const ratios = [1, 2.76, 5.4];
-      ratios.forEach((ratio, i) => {
-        tone(ctx, t, 0.5 + p.metal * 0.8, 'sine', base * 2 * ratio, base * 2 * ratio * 0.99, 0.12 * p.metal / (i + 1));
-      });
+    const n = 16 + Math.round(p.crunchiness * 16) + p.chews * 2;
+    const spread = 0.9 + p.crunchiness * 0.8;
+    for (let i = 0; i < n; i++) {
+      const at = t + (i / n) * spread + (r() - 0.5) * 0.03;
+      const freq = 500 + r() * 2500 * (0.4 + p.crunchiness);
+      noiseBurst(ctx, Math.max(t, at), 0.03 + r() * 0.05, 'bandpass', freq, 0.3 + p.crunchiness * 0.5, 1 + r() * 4);
     }
-    noiseBurst(ctx, t, 0.04, 'highpass', 2500 + base * 2, 0.2 + p.snap * 0.6, 2);
-
-    // Chew: crunch bursts or squelches, with sizzle tails if energetic
-    const gap = 0.14 + (1 - p.crunchiness) * 0.1;
-    const chewStart = t + 0.12;
-    for (let i = 0; i < p.chews; i++) {
-      const at = chewStart + i * gap;
-      if (p.squish > p.crunchiness) {
-        tone(ctx, at, 0.18, 'sawtooth', base * 1.5, base * 0.4, 0.1 + p.squish * 0.2);
-      } else {
-        noiseBurst(ctx, at, 0.05 + p.crunchiness * 0.08, 'bandpass', 800 + r() * 2000 * (0.5 + p.crunchiness), 0.4 + p.crunchiness * 0.5, 1 + r() * 2);
-      }
-      if (p.sizzle > 0.35) {
-        for (let k = 0; k < 4; k++) {
-          noiseBurst(ctx, at + r() * 0.3, 0.03, 'highpass', 4000, 0.15 * p.sizzle, 2);
-        }
-      }
+    const snaps = Math.ceil(p.snap * 4) + 1;
+    for (let i = 0; i < snaps; i++) {
+      noiseBurst(ctx, t + r() * spread, 0.02, 'highpass', 3500 + r() * 3000, 0.5, 2);
     }
-    const chewEnd = chewStart + p.chews * gap;
+    if (p.metal > 0.3) tone(ctx, t + 0.1, 0.4, 'sine', base * 3, base * 2.9, 0.08 * p.metal);
+    tone(ctx, t, spread + 0.2, 'sawtooth', base * 0.4, base * 0.3, 0.04 + p.thud * 0.05);
+  }
 
-    // Energy hum and hollow thud
-    if (p.hum > 0.4) tone(ctx, chewEnd, 0.9, 'sine', base * 2, base * 2 * 0.98, 0.1 * p.hum);
-    if (p.thud > 0.5) tone(ctx, chewEnd, 0.3, 'sine', base * 0.25, base * 0.125, 0.5 * p.thud);
+  // Swallow whole: heavy thud, a choking struggle of coughs, then a final gulp
+  function swallowSound(ctx, p) {
+    const t = ctx.currentTime + 0.02;
+    const r = p.rand;
+    const base = p.pitch;
+    tone(ctx, t, 0.5, 'sine', 150, 35, 0.9);
+    noiseBurst(ctx, t, 0.08, 'lowpass', 300, 0.5, 1);
+    let at = t + 0.25;
+    const coughs = 3 + Math.floor(r() * 4);
+    for (let i = 0; i < coughs; i++) {
+      const f = 300 + r() * 500;
+      tone(ctx, at, 0.12, 'sawtooth', f * 1.5, f * 0.6, 0.12);
+      noiseBurst(ctx, at, 0.1, 'bandpass', f * 2, 0.25, 2);
+      at += 0.12 + r() * 0.25;
+    }
+    tone(ctx, at + 0.05, 0.5, 'sine', base * 0.7, base * 0.2, 0.35);
+    if (p.burp) burp(ctx, at + 0.6);
+  }
 
-    // Swallow: pitch-dropping gulp with a slurp of noise
-    const swallowAt = chewEnd + 0.05;
-    tone(ctx, swallowAt, 0.45, 'sine', base * 0.8, base * 0.25, 0.3 + p.slurp * 0.2);
-    noiseBurst(ctx, swallowAt, 0.3, 'lowpass', 400 + p.slurp * 800, 0.1 + p.slurp * 0.2, 1);
-
-    if (p.burp) burp(ctx, swallowAt + 0.6);
+  // Drink it / Slurp: acidic sizzle, a rising liquid slurp sweep, and gurgle bubbles
+  function slurpSound(ctx, p) {
+    const t = ctx.currentTime + 0.02;
+    const r = p.rand;
+    const base = p.pitch;
+    for (let i = 0; i < 14; i++) {
+      noiseBurst(ctx, t + r() * 0.8, 0.02 + r() * 0.02, 'highpass', 4000 + r() * 4000, 0.2 + p.sizzle * 0.2, 2);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(ctx, 0.9);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 3;
+    filter.frequency.setValueAtTime(300, t);
+    filter.frequency.exponentialRampToValueAtTime(1400, t + 0.7);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.4, t + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.92);
+    for (let i = 0; i < 8; i++) {
+      const at = t + 0.3 + r() * 0.9;
+      const f = base * (0.8 + r());
+      tone(ctx, at, 0.08, 'sine', f, f * 1.8, 0.12);
+    }
   }
 
   // Empty air: hollow vacuum whoosh and ethereal shimmer
@@ -432,7 +482,7 @@
   cravingBtn.addEventListener('focus', hoverBlip);
   cravingBtn.addEventListener('pointerenter', hoverBlip);
 
-  // ---- Hazard audio routines ----
+  // ---- Hazard audio routines (layered on top of the action sound) ----
 
   // Car battery: sizzle crackle over a low electric buzz
   function acidSizzle(ctx, t) {
@@ -504,17 +554,18 @@
 
   // ---- Logging and rendering ----
 
-  function addLog(food, text, verdict, rating, forbidden) {
-    const entry = {
-      food,
-      text,
-      verdict,
+  function addLog(entry) {
+    history.unshift({
+      food: entry.food,
+      text: entry.text,
+      verdict: entry.verdict,
+      action: entry.action,
       aftertaste: pick(aftertastes),
-      rating,
-      forbidden: Boolean(forbidden),
+      rating: entry.rating,
+      forbidden: Boolean(entry.forbidden),
+      review: entry.review || '',
       time: new Date().toISOString()
-    };
-    history.unshift(entry);
+    });
     if (history.length > 200) history.length = 200;
     save();
     renderLog();
@@ -534,7 +585,8 @@
       const strong = document.createElement('strong');
       strong.textContent = h.food + (h.forbidden ? ' (Forbidden)' : '');
       const small = document.createElement('small');
-      small.textContent = h.verdict + ' | Rating ' + h.rating + '/10 | Aftertaste: ' + h.aftertaste;
+      const actionPart = h.action ? h.action + ' | ' : '';
+      small.textContent = actionPart + h.verdict + ' | Rating ' + h.rating + '/10 | Aftertaste: ' + h.aftertaste;
       li.appendChild(strong);
       li.appendChild(small);
       if (h.review) {
@@ -565,6 +617,58 @@
     reaction.classList.toggle('hazard', Boolean(hazardous));
   }
 
+  // ---- Two-phase flow: put in mouth, then choose how to consume it ----
+
+  function showMeal(food) {
+    pendingFood = food;
+    prompt.textContent = 'You just put ' + food + ' in your mouth.';
+    meal.hidden = false;
+    const first = actionGroup.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function hideMeal() {
+    pendingFood = null;
+    meal.hidden = true;
+    prompt.textContent = '';
+  }
+
+  function consume(actionKey) {
+    const food = pendingFood;
+    const action = ACTIONS[actionKey];
+    if (!food || !action) return;
+    hideMeal();
+
+    const ctx = getCtx();
+    const hazard = findHazard(food);
+    const name = food.length > 40 ? food.slice(0, 40) + '...' : food;
+    const profile = buildProfile(food);
+
+    if (ctx) {
+      action.sound(ctx, profile);
+      if (hazard) hazard.audio(ctx, ctx.currentTime + 0.6);
+    }
+
+    const review = buildReview(name, profile);
+    const flavor = hazard ? pick(hazard.notes) : review;
+    const aftermath = action.aftermath[Math.floor(profile.rand() * action.aftermath.length)];
+    const resultText = 'You just ate a ' + name + ' (' + action.label + '). ' + flavor + ' ' + aftermath;
+    const verdict = hazard ? hazard.verdict : profile.label;
+    const rating = hazard ? Math.floor(Math.random() * 4) + 1 : profile.rating;
+
+    setReaction(resultText, Boolean(hazard));
+    addLog({
+      food: food,
+      text: resultText,
+      verdict: verdict,
+      action: action.label,
+      rating: rating,
+      forbidden: Boolean(hazard),
+      review: flavor + ' ' + aftermath
+    });
+    input.focus();
+  }
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const food = input.value.trim();
@@ -577,41 +681,17 @@
       return;
     }
 
-    const hazard = findHazard(food);
     animateBite(food);
-
-    let text;
-    let verdict;
-    let rating;
-    if (hazard) {
-      text = pick(hazard.notes);
-      verdict = hazard.verdict;
-      rating = Math.floor(Math.random() * 4) + 1;
-      if (ctx) hazard.audio(ctx, ctx.currentTime + 0.02);
-    } else {
-      const name = food.length > 40 ? food.slice(0, 40) + '...' : food;
-      const profile = buildProfile(food);
-      const generated = buildReview(name, profile);
-      text = generated.line;
-      verdict = profile.label;
-      rating = profile.rating;
-      if (ctx) playProfile(ctx, profile);
-      addLog(food, text, verdict, rating, false);
-      history[0].review = generated.review;
-      save();
-      renderLog();
-      setReaction(text, false);
-      input.value = '';
-      updateButton();
-      input.focus();
-      return;
-    }
-
-    setReaction(text, true);
-    addLog(food, text, verdict, rating, true);
+    setReaction('', false);
+    showMeal(food);
     input.value = '';
     updateButton();
-    input.focus();
+  });
+
+  actionGroup.addEventListener('click', (e) => {
+    const target = e.target.closest('button[data-action]');
+    if (!target) return;
+    consume(target.getAttribute('data-action'));
   });
 
   // Typing sounds, and backspace gets its own lower tick
@@ -646,6 +726,7 @@
     history = [];
     save();
     renderLog();
+    hideMeal();
     const ctx = getCtx();
     if (ctx) {
       const t = ctx.currentTime + 0.01;

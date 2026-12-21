@@ -10,6 +10,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -92,6 +94,40 @@ a:focus-visible {
 .craving-btn:hover { background: rgba(57, 255, 136, .12); }
 .craving-hint { color: var(--muted); font-size: .9rem; }
 
+.prompt {
+  min-height: 1.6rem;
+  margin: 1.2rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--fg);
+}
+
+.meal { margin-top: .6rem; text-align: center; }
+.meal-heading { font-size: 1.05rem; margin: 0 0 .6rem; color: var(--muted); font-weight: 600; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .6rem;
+}
+
+.action-btn {
+  padding: .7rem 1.1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.action-btn:nth-child(2) { background: #7b4dff; }
+.action-btn:nth-child(3) { background: #1fb5a0; }
+.action-btn:hover { filter: brightness(1.1); }
+.action-btn:active { transform: scale(.96); }
+
 @keyframes shake {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   20% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
@@ -147,7 +183,7 @@ a:focus-visible {
 
 .reaction {
   min-height: 4.5rem;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   text-align: center;
   color: var(--accent2);
   font-weight: 600;
