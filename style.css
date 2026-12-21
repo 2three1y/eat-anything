@@ -5,6 +5,7 @@
   --accent2: #ffd23f;
   --muted: #b9a6d6;
   --card: #2a1840;
+  --hazard: #39ff88;
 }
 
 * { box-sizing: border-box; }
@@ -70,6 +71,27 @@ a:focus-visible {
 .eat-btn:hover { filter: brightness(1.1); }
 .eat-btn:active { transform: scale(.94); }
 
+.craving-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .9rem;
+  margin-top: .9rem;
+}
+
+.craving-btn {
+  padding: .6rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: 2px dashed var(--hazard);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hazard);
+  cursor: pointer;
+}
+.craving-btn:hover { background: rgba(57, 255, 136, .12); }
+.craving-hint { color: var(--muted); font-size: .9rem; }
+
 @keyframes shake {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   20% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
@@ -80,7 +102,7 @@ a:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .eat-btn { animation: none; }
-  .chomper, .bite-item, .mouth { animation: none !important; }
+  .chomper, .bite-item, .mouth, .reaction.hazard { animation: none !important; }
 }
 
 .stage {
@@ -131,6 +153,17 @@ a:focus-visible {
   font-weight: 600;
 }
 
+.reaction.hazard {
+  color: var(--hazard);
+  text-shadow: 0 0 10px rgba(57, 255, 136, .6);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .7; }
+}
+
 section h2 { font-size: 1.2rem; margin-top: 1.5rem; }
 
 .log {
@@ -152,6 +185,8 @@ section h2 { font-size: 1.2rem; margin-top: 1.5rem; }
 }
 .log li strong { color: var(--accent2); }
 .log li small { color: var(--muted); display: block; margin-top: .2rem; }
+.log li.forbidden { border-left-color: var(--hazard); }
+.log li.forbidden strong { color: var(--hazard); }
 .log .empty { color: var(--muted); border-left-color: transparent; }
 
 .counter { text-align: center; font-size: 1.2rem; margin-top: 1.5rem; }
