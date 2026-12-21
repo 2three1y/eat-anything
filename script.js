@@ -23,76 +23,158 @@
 
   const aftertastes = ['tingling', 'regret', 'the taste of 1997', 'pure joy', 'a faint hum', 'nothing at all', 'your childhood', 'static'];
 
-  const cravings = [
-    'microplastics', 'wet cement', 'lava', 'fiberglass insulation', 'uranium 235',
-    'car battery', 'neutron star', 'lego', 'jet fuel', 'mothballs', 'a traffic cone',
-    'WD-40', 'sidewalk chalk', 'drywall', 'a rubber duck', 'hot tar', 'bleach',
-    'the Wi-Fi router', 'a thumbtack', 'a bowling ball'
-  ];
-
-  // Flavor vocabulary used by the universal review generator
-  const TEXTURES = ['gritty', 'silky', 'springy', 'brittle', 'gooey', 'fizzy', 'fibrous', 'waxy', 'glassy', 'spongy', 'static-charged', 'hollow'];
-  const FLAVORS = ['burnt toast', 'rain on hot metal', 'old pennies', 'cotton candy', 'dying fireworks', 'wet cardboard', 'lightning', 'sweet regret', 'licorice from the void', 'a thunderstorm', 'bubblegum on a bus seat', 'pure static', 'a library book', 'copper and nostalgia', 'mystery sauce', 'fried ozone'];
-  const CATEGORY_LABELS = { metal: 'Clangy', wet: 'Gloopy', energy: 'Buzzing', crunch: 'Snappy', soft: 'Pillowy' };
-
-  // ---- Procedural chef receipt vocabulary ----
-
-  // Each action has several sentence shapes. {a} becomes a or an, and {item} becomes the exact item name.
-  const CHEF_SENTENCES = {
-    crunch: [
-      'You just crunched {a} {item} into tiny pieces.',
-      'You just crunched up {a} {item} like it owed you money.',
-      'You just crunched {a} whole {item}. The crunch was heard in the next building.',
-      'You just crunched an entire {item}. The grinder is still recovering.',
-      'You just crunched {item} with total commitment and no regrets.'
+  // ---- Procedural forbidden craving generator ----
+  // Tiered pools. Each craving is built by a random template from random pools.
+  const CRAVE_POOLS = {
+    states: [
+      'unopened', 'radioactive', 'liquid', 'frozen', 'single wet', 'crumpled', 'haunted', 'expired',
+      'lukewarm', 'sentient', 'microwaved', 'gift-wrapped', 'soggy', 'pressurized', 'laminated',
+      'overdue', 'vintage', 'quantum', 'deep-fried', 'vibrating', 'slightly sunburnt', 'half-melted',
+      'freshly rusted', 'wet', 'flaming', 'ticking', 'shrink-wrapped', 'unrefrigerated', 'recalled'
     ],
-    swallow: [
-      'You just swallowed {a} whole {item}. Our kitchen has never seen such digestive bravery.',
-      'You just swallowed {a} {item} in one go. The staff have stopped pretending they did not see it.',
-      'You just swallowed {a} {item} whole. The gulp was audible from the walk-in freezer.',
-      'You just swallowed {item} without chewing once. The waiter is taking notes.',
-      'You just swallowed {a} {item} and gave a small respectful nod to the stomach.'
+    materials: [
+      'copper wire', 'liquid nitrogen', 'mercury', 'asphalt', 'fiberglass insulation', 'wet cement',
+      'lead paint', 'graphite', 'bronze', 'cast iron', 'molten glass', 'hot tar', 'sawdust', 'drywall',
+      'motor oil', 'mothballs', 'WD-40', 'bleach', 'sidewalk chalk', 'rubber cement', 'magnesium ribbon',
+      'hydrochloric acid', 'helium', 'plutonium dust', 'quicksilver', 'grout', 'fishing line', 'tungsten'
     ],
-    slurp: [
-      'You just drank {item}. The sheer dedication of our customer base is unmatched.',
-      'You just slurped down {item}. Truly a glowing performance.',
-      'You just drank {item} straight from the glass. Our sommelier needs a moment.',
-      'You just sipped {item} like it was a fine vintage. The bartender is weeping gently.',
-      'You just drank {item} in one long pull. The ice machine is impressed.'
+    objects: [
+      'mayonnaise jar', 'parking ticket', 'wet sock', 'dial-up modem motherboard', '5G cellular tower',
+      'spool of 14-gauge copper wire', 'traffic cone', 'rubber duck', 'bowling ball', 'thumbtack',
+      'Wi-Fi router', 'car battery', 'lego brick', 'VHS tape', 'CRT television', 'floppy disk',
+      'garden gnome', 'fire extinguisher', 'toaster', 'bar of soap', 'tennis ball', 'shopping cart',
+      'lava lamp', 'jigsaw puzzle piece', 'ceiling fan blade', 'phone charger', 'USB stick', 'fax machine',
+      'pager', 'extension cord', 'cassette tape', 'microwave oven', 'bicycle chain', 'pinecone', 'brick'
+    ],
+    tech: [
+      'quantum processor', 'fiber optic cable', 'cryptocurrency wallet', 'satellite dish', 'hard drive platter',
+      'server rack', 'circuit board', 'lithium battery cell', 'solar panel', 'router firmware',
+      'Bluetooth speaker', 'smoke detector', 'nuclear reactor coolant rod', 'drone propeller', 'airbag sensor'
+    ],
+    celestial: [
+      'neutron star', 'black hole', 'comet tail', 'solar flare', 'Saturn ring fragment', 'moon dust',
+      'meteorite', 'dark matter', 'the sun\'s outer corona', 'supernova remnant', 'Mars soil sample',
+      'asteroid belt gravel', 'pulsar', 'nebula cloud', 'Venus sulfuric cloud'
+    ],
+    waste: [
+      'spent nuclear fuel rod', 'coal slag', 'toxic sludge', 'pallet of industrial solvent', 'landfill compost',
+      'used motor oil drum', 'radioactive mayonnaise', 'expired microwave popcorn bag', 'tire crumb rubber',
+      'fly ash', 'paint thinner', 'hospital sharps bin', 'old sewer grease', 'rusted barrel of brine'
+    ],
+    household: [
+      'sock', 'rubber band ball', 'sponge', 'cereal box prize', 'lint trap', 'loose AA battery',
+      'pencil eraser', 'cheese grater', 'shower curtain', 'bath mat', 'houseplant soil', 'dish towel',
+      'key from a lost drawer', 'wine cork', 'paper towel roll', 'bottle cap', 'dust bunny', 'coat hanger'
+    ],
+    concepts: [
+      'Tuesday', 'the last unread email', 'a pending tax audit', 'the sound of a dial-up modem', 'a Monday morning',
+      'an unsolicited opinion', 'a group chat argument', 'a voicemail from 2011', 'a hold music loop',
+      'a software update', 'a meeting that could have been an email', 'a stale joke'
+    ],
+    absurd: [
+      'bacon', 'pickle juice', 'a rubber chicken', 'cold gravy', 'a bag of dice', 'birthday candles',
+      'a moon boot', 'a sea urchin shell', 'a whole rotisserie chicken', 'a pair of ski goggles', 'a juggling ball',
+      'Grandma\'s fridge magnet', 'a drive-thru napkin', 'a tiny hot air balloon', 'a banana peel from 2003'
     ]
   };
 
-  // Praise based on the item's sound profile label, so the message reflects its properties
-  const PROPERTY_LINES = {
-    Clangy: 'Clangy finish, which our chef considers a compliment.',
-    Gloopy: 'Gloopy texture, handled with grace.',
-    Buzzing: 'A buzzing finish that rattled the spoons.',
-    Snappy: 'A snappy finish that made the pass applaud.',
-    Pillowy: 'A pillowy finish, which nobody on staff expected.',
-    Unclassifiable: 'Impossible to classify, and somehow still delicious.'
+  const CRAVE_DETAILS = [
+    'the fine unpaid', 'the tracking number still attached', 'a spoon stuck in it', 'a small internal hum',
+    'the warranty still active', 'a smiley face drawn in marker', 'the price tag from 1997', 'a faint smell of ozone',
+    'a crumpled coupon', 'a sticky note that says do not eat', 'the manual still in it', 'a tiny plastic tag'
+  ];
+  const CRAVE_SUFFIXES = ['soup', 'sauce', 'jelly', 'spread', 'smoothie', 'gravy', 'pudding'];
+  const CRAVE_GAUGES = ['10', '12', '14', '16', '18', '22'];
+  const CRAVE_COMBINERS = ['wrapped in', 'stuffed with', 'dipped in', 'served on top of', 'smothered in', 'stacked on'];
+
+  // Cryptographic randomness so every press is unpredictable
+  function randomInt(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return buf[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+  const randomOf = (arr) => arr[randomInt(arr.length)];
+  const randomPoolItem = () => {
+    const keys = Object.keys(CRAVE_POOLS);
+    return randomOf(CRAVE_POOLS[randomOf(keys)]);
   };
 
-  const CHEF_CLOSERS = [
+  // Each template takes random pool picks and returns a cursed phrase
+  const CRAVE_TEMPLATES = [
+    () => randomOf(CRAVE_POOLS.states) + ' ' + randomOf(CRAVE_POOLS.objects),
+    () => randomOf(CRAVE_POOLS.states) + ' ' + randomOf(CRAVE_POOLS.materials),
+    () => randomOf(CRAVE_POOLS.objects) + ' ' + randomOf(CRAVE_COMBINERS) + ' ' + randomPoolItem(),
+    () => randomOf(CRAVE_POOLS.materials) + ' ' + randomOf(CRAVE_SUFFIXES),
+    () => 'a single ' + randomOf(CRAVE_POOLS.household) + ' from ' + (1970 + randomInt(60)),
+    () => randomOf(CRAVE_POOLS.objects) + ' with ' + randomOf(CRAVE_DETAILS),
+    () => randomOf(CRAVE_GAUGES) + '-gauge ' + randomOf(CRAVE_POOLS.materials) + ' spool',
+    () => randomOf(CRAVE_POOLS.states) + ' ' + randomOf(CRAVE_POOLS.celestial) + ' ' + randomOf(CRAVE_COMBINERS) + ' ' + randomOf(CRAVE_POOLS.absurd),
+    () => randomOf(CRAVE_POOLS.tech) + ' with ' + randomOf(CRAVE_DETAILS),
+    () => randomOf(CRAVE_POOLS.waste) + ' on ' + randomOf(CRAVE_POOLS.concepts),
+    () => randomOf(CRAVE_POOLS.states) + ' ' + randomOf(CRAVE_POOLS.concepts),
+    () => 'a crumpled ' + randomOf(CRAVE_POOLS.objects) + ' ' + randomOf(CRAVE_COMBINERS) + ' ' + randomOf(CRAVE_POOLS.waste)
+  ];
+
+  let lastCraving = '';
+  function generateCraving() {
+    let phrase = '';
+    // Try a few times to avoid repeating the last craving
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const template = randomOf(CRAVE_TEMPLATES);
+      phrase = template();
+      // Sometimes stack a second combiner for extra chaos
+      if (randomInt(4) === 0) phrase += ' ' + randomOf(CRAVE_COMBINERS) + ' ' + randomPoolItem();
+      if (phrase !== lastCraving) break;
+    }
+    lastCraving = phrase;
+    return phrase;
+  }
+
+  // Customer reviews printed on the chef's receipt (used as the closing line)
+  const chefOpeners = [
     'Chef is wiping away tears right now.',
-    'Five stars across all tables.',
+    'The whole kitchen just stood up and clapped.',
+    'Our head chef has written your name on the wall.',
+    'The dishwasher asked to shake your hand.',
+    'A waiter just fainted from the sheer joy of it.',
+    'The grill has never been so proud.'
+  ];
+  const chefClosers = [
     'Outstanding bite.',
-    'The sous chef has written your name on the wall.',
-    'The fire marshal has been notified as a formality.',
-    'Our kitchen has never been so inspired.',
-    'A standing ovation from the dish pit.'
+    'Five stars across all tables.',
+    'Truly a memorable performance.',
+    'Our menu will never be the same.',
+    'Please come back soon, we have more cursed items.',
+    'Gold star for the stomach.'
   ];
 
-  const CHEF_SIGNOFFS = [
-    'I am so proud of you.',
-    'I am so proud of you, truly.',
-    'I could not be prouder of you.',
-    'I am so proud of your order.'
+  // Bespoke chef lines for specific item and action combos. Matched by substring.
+  const CHEF_BESPOKE = [
+    {
+      match: ['wi-fi router', 'wifi router', 'router'],
+      action: 'crunch',
+      phrase: 'crunched an entire Wi-Fi router',
+      line: 'Chef is wiping away tears right now.',
+      closer: 'Outstanding bite.'
+    },
+    {
+      match: ['car battery'],
+      action: 'swallow',
+      phrase: 'swallowed a whole car battery',
+      line: 'Our kitchen has never seen such digestive bravery.',
+      closer: 'Five stars across all tables.'
+    },
+    {
+      match: ['uranium'],
+      action: 'slurp',
+      phrase: 'drank liquid uranium',
+      line: 'The sheer dedication of our customer base is unmatched.',
+      closer: 'Truly a glowing performance.'
+    }
   ];
-
-  // Customer reviews printed on the chef's receipt
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const pickFrom = (arr, r) => arr[Math.floor(r() * arr.length)];
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
   // Bespoke hazards keep their own notes and audio. Matched by substring.
   const HAZARDS = [
@@ -178,10 +260,11 @@
     }
   ];
 
-  // The three ways to consume an item. Each has its own sound and aftermath lines.
+  // The three ways to consume an item. Each has its own sound, verb, and aftermath lines.
   const ACTIONS = {
     crunch: {
       label: 'Crunch it up',
+      verb: 'crunched',
       sound: crunchSound,
       aftermath: [
         'Grit is lodged between your molars and it is organizing.',
@@ -191,6 +274,7 @@
     },
     swallow: {
       label: 'Swallow whole',
+      verb: 'swallowed',
       sound: swallowSound,
       aftermath: [
         'It is still in there. Waving.',
@@ -200,6 +284,7 @@
     },
     slurp: {
       label: 'Drink it or Slurp',
+      verb: 'drank',
       sound: slurpSound,
       aftermath: [
         'Your tongue is buzzing and will be for an hour.',
@@ -235,6 +320,9 @@
     }
   }
 
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
   // ---- Deterministic hashing: same string always gives the same sound and review ----
 
   function hashString(str) {
@@ -259,6 +347,12 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+
+  const pickFrom = (arr, r) => arr[Math.floor(r() * arr.length)];
+
+  const TEXTURES = ['gritty', 'silky', 'springy', 'brittle', 'gooey', 'fizzy', 'fibrous', 'waxy', 'glassy', 'spongy', 'static-charged', 'hollow'];
+  const FLAVORS = ['burnt toast', 'rain on hot metal', 'old pennies', 'cotton candy', 'dying fireworks', 'wet cardboard', 'lightning', 'sweet regret', 'licorice from the void', 'a thunderstorm', 'bubblegum on a bus seat', 'pure static', 'a library book', 'copper and nostalgia', 'mystery sauce', 'fried ozone'];
+  const CATEGORY_LABELS = { metal: 'Clangy', wet: 'Gloopy', energy: 'Buzzing', crunch: 'Snappy', soft: 'Pillowy' };
 
   // Turns ANY string into acoustic parameters. No word filtering.
   function buildProfile(raw) {
@@ -295,9 +389,8 @@
     const label = dominant ? CATEGORY_LABELS[dominant] : 'Unclassifiable';
 
     return {
-      seed: seed,
-      rand: rand,
-      label: label,
+      rand,
+      label,
       pitch: 110 * Math.pow(2, (seed % 3600) / 1200),
       crunchiness: clamp01(scores.crunch * 1.4 + punctShare * 0.5),
       resonance: clamp01(0.3 + vowel * 0.6),
@@ -323,28 +416,30 @@
     return name + ' has a ' + texture + ' texture with notes of ' + flavorA + ' and ' + flavorB + '. ' + soundLine;
   }
 
-  // Builds the chef's receipt message for one specific item and action.
-  // The item name, action sentence, profile label, and hazard verdict all shape the text.
-  function buildChefMessage(name, actionKey, profile, hazard) {
-    const item = name.replace(/\s+/g, ' ').trim();
-    const article = /^[aeiou]/i.test(item) ? 'an' : 'a';
-    const sentence = pick(CHEF_SENTENCES[actionKey])
-      .replace(/\{a\}/g, article)
-      .replace(/\{item\}/g, item);
-    const parts = ['Order complete!', sentence];
-    if (hazard) parts.push('Verdict: ' + hazard.verdict + '.');
-    parts.push(PROPERTY_LINES[profile.label] || PROPERTY_LINES.Unclassifiable);
-    parts.push(pick(CHEF_CLOSERS));
-    parts.push(pick(CHEF_SIGNOFFS));
-    return parts.join(' ');
-  }
-
   function findHazard(food) {
     const lower = food.toLowerCase();
     for (const h of HAZARDS) {
       if (h.match.some((m) => lower.includes(m))) return h;
     }
     return null;
+  }
+
+  // Builds a chef receipt message tailored to the item, the action, and its profile
+  function buildChefMessage(food, actionKey, profile) {
+    const action = ACTIONS[actionKey];
+    const name = food.length > 40 ? food.slice(0, 40) + '...' : food;
+    const lower = food.toLowerCase();
+    const bespoke = CHEF_BESPOKE.find((b) => b.action === actionKey && b.match.some((m) => lower.includes(m)));
+
+    if (bespoke) {
+      return 'Order complete! You just ' + bespoke.phrase + '. ' + bespoke.line + ' ' + bespoke.closer;
+    }
+
+    // Procedural message: varies with random picks, and includes the item's sound profile
+    const opener = pick(chefOpeners);
+    const closer = pickFrom(chefClosers, profile.rand);
+    const detail = 'Your ' + profile.label.toLowerCase() + ' technique earned a ' + profile.rating + ' out of 10 from the kitchen.';
+    return 'Order complete! You just ' + action.verb + ' ' + name + '. ' + opener + ' ' + detail + ' ' + closer;
   }
 
   // Button label and shake intensity follow the input
@@ -430,7 +525,6 @@
 
   // ---- Action sounds: profile drives the timbre, action decides the shape ----
 
-  // Crunch it up: fast grinding bursts, shell snaps, and a grinder rumble
   function crunchSound(ctx, p) {
     const t = ctx.currentTime + 0.02;
     const r = p.rand;
@@ -450,7 +544,6 @@
     tone(ctx, t, spread + 0.2, 'sawtooth', base * 0.4, base * 0.3, 0.04 + p.thud * 0.05);
   }
 
-  // Swallow whole: heavy thud, a choking struggle of coughs, then a final gulp
   function swallowSound(ctx, p) {
     const t = ctx.currentTime + 0.02;
     const r = p.rand;
@@ -469,7 +562,6 @@
     if (p.burp) burp(ctx, at + 0.6);
   }
 
-  // Drink it or Slurp: acidic sizzle, a rising liquid slurp sweep, and gurgle bubbles
   function slurpSound(ctx, p) {
     const t = ctx.currentTime + 0.02;
     const r = p.rand;
@@ -498,7 +590,7 @@
     }
   }
 
-  // Empty air: hollow vacuum whoosh and ethereal shimmer
+  // Empty input: hollow vacuum whoosh and ethereal shimmer
   function voidGulp(ctx) {
     const t = ctx.currentTime + 0.02;
     const src = ctx.createBufferSource();
@@ -523,7 +615,6 @@
   // ---- UI sounds ----
 
   let lastTickAt = 0;
-  // Each printable key gets a pitch from its character code; backspace gets a lower tick
   function typeTick(code, isBackspace) {
     const now = performance.now();
     if (now - lastTickAt < 18) return;
@@ -549,28 +640,27 @@
 
   let lastHoverAt = 0;
   btn.addEventListener('pointerenter', () => {
-    if (!audioCtx) return; // no sound until the user has interacted
+    if (!audioCtx) return;
     const now = performance.now();
     if (now - lastHoverAt < 120) return;
     lastHoverAt = now;
     const ctx = getCtx();
     if (!ctx) return;
     const intensity = parseFloat(btn.style.getPropertyValue('--shake')) || 0;
-    rattle(ctx, ctx.currentTime + 0.005, intensity);
+    safely(() => rattle(ctx, ctx.currentTime + 0.005, intensity));
   });
 
   function hoverBlip() {
     if (!audioCtx) return;
     const ctx = getCtx();
     if (!ctx) return;
-    tone(ctx, ctx.currentTime + 0.005, 0.08, 'sine', 880, 1320, 0.05);
+    safely(() => tone(ctx, ctx.currentTime + 0.005, 0.08, 'sine', 880, 1320, 0.05));
   }
   cravingBtn.addEventListener('focus', hoverBlip);
   cravingBtn.addEventListener('pointerenter', hoverBlip);
 
   // ---- Hazard audio routines (layered on top of the action sound) ----
 
-  // Car battery: sizzle crackle over a low electric buzz
   function acidSizzle(ctx, t) {
     for (let i = 0; i < 18; i++) {
       noiseBurst(ctx, t + Math.random() * 0.9, 0.03, 'highpass', 3000 + Math.random() * 4000, 0.35, 2);
@@ -579,7 +669,6 @@
     tone(ctx, t + 0.9, 0.2, 'square', 900, 400, 0.15);
   }
 
-  // Fiberglass: a dense shimmer of tiny itchy high pitched ticks
   function fiberglassShimmer(ctx, t) {
     for (let i = 0; i < 40; i++) {
       tone(ctx, t + Math.random() * 0.8, 0.03, 'sine', 6000 + Math.random() * 3000, 5000, 0.08);
@@ -587,7 +676,6 @@
     noiseBurst(ctx, t, 0.8, 'highpass', 7000, 0.06, 0.7);
   }
 
-  // Uranium: Geiger counter click bursts
   function geigerClicks(ctx, t) {
     for (let burst = 0; burst < 3; burst++) {
       const start = t + burst * 0.45;
@@ -599,7 +687,6 @@
     tone(ctx, t + 1.5, 0.3, 'sine', 1800, 1200, 0.05);
   }
 
-  // Lava: thermal sizzle that swells and fades
   function thermalSizzle(ctx, t) {
     noiseBurst(ctx, t, 1.6, 'bandpass', 3000, 0.25, 0.8);
     for (let i = 0; i < 12; i++) {
@@ -608,14 +695,12 @@
     tone(ctx, t, 1.4, 'sawtooth', 70, 55, 0.08);
   }
 
-  // Microplastics: tiny plinks of plastic confetti
   function plinks(ctx, t) {
     for (let i = 0; i < 25; i++) {
       tone(ctx, t + Math.random() * 0.9, 0.06, 'sine', 1500 + Math.random() * 1500, 1200, 0.1);
     }
   }
 
-  // Wet cement: low slow gurgle
   function cementGurgle(ctx, t) {
     tone(ctx, t, 1.2, 'sine', 90, 55, 0.35);
     noiseBurst(ctx, t, 1.2, 'lowpass', 300, 0.2, 1);
@@ -624,7 +709,6 @@
     }
   }
 
-  // Lego: stomp thump then tiny plastic stud clicks
   function legoStomp(ctx, t) {
     tone(ctx, t, 0.25, 'sine', 120, 40, 0.6);
     for (let i = 0; i < 4; i++) {
@@ -632,7 +716,6 @@
     }
   }
 
-  // Neutron star: sub-bass hum with a falling high whine
   function neutronHum(ctx, t) {
     tone(ctx, t, 1.8, 'sine', 40, 35, 0.5);
     tone(ctx, t, 1.5, 'sine', 4000, 1800, 0.06);
@@ -703,7 +786,7 @@
     reaction.classList.toggle('hazard', Boolean(hazardous));
   }
 
-  // Dedicated chef receipt region. Updates immediately on every completed order.
+  // Dedicated chef receipt region. Updates with a tailored message on every completed order.
   function setReceipt(text, hazardous) {
     receipt.textContent = text;
     receipt.classList.toggle('hazard', Boolean(hazardous));
@@ -747,16 +830,13 @@
     const rating = hazard ? Math.floor(Math.random() * 4) + 1 : profile.rating;
     const verdict = hazard ? hazard.verdict : profile.label;
 
-    // Procedural chef message, tailored to this item, this action, and its profile
-    const receiptText = buildChefMessage(name, actionKey, profile, hazard);
-    setReceipt(receiptText, Boolean(hazard));
-
-    // Main reaction keeps the flavor and aftermath detail, without a second announcement
+    const chefMessage = buildChefMessage(food, actionKey, profile);
+    setReceipt(chefMessage, Boolean(hazard));
     setReaction(flavor + ' ' + aftermath, Boolean(hazard));
 
     addLog({
       food: food,
-      text: receiptText,
+      text: chefMessage,
       verdict: verdict,
       action: action.label,
       rating: rating,
@@ -792,7 +872,6 @@
     consume(target.getAttribute('data-action'));
   });
 
-  // Typing sounds, and backspace gets its own lower tick
   input.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Backspace') {
@@ -802,22 +881,22 @@
     }
   });
 
-  // Forbidden Craving: fills the input with a random inedible thing and plays a roll sound
+  // Forbidden Craving: procedurally generated, different every press
   cravingBtn.addEventListener('click', () => {
-    const pickedCraving = pick(cravings);
-    input.value = pickedCraving;
+    const picked = generateCraving();
+    input.value = picked;
     updateButton();
     const ctx = getCtx();
     if (ctx) {
       safely(() => {
-        const base = 220 + (hashString(pickedCraving) % 880);
+        const base = 220 + (hashString(picked) % 880);
         const t = ctx.currentTime + 0.01;
         [1, 1.25, 1.5, 2].forEach((mult, i) => {
           tone(ctx, t + i * 0.07, 0.12, 'triangle', base * mult, base * mult * 1.01, 0.12);
         });
       });
     }
-    setReaction('Forbidden craving: ' + pickedCraving + '. Hit the button if you dare.', false);
+    setReaction('Forbidden craving: ' + picked + '. Hit the button if you dare.', false);
     input.focus();
   });
 
