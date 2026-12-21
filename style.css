@@ -1,0 +1,172 @@
+:root {
+  --bg: #1b1026;
+  --fg: #fbf3ff;
+  --accent: #ff4d8d;
+  --accent2: #ffd23f;
+  --muted: #b9a6d6;
+  --card: #2a1840;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: radial-gradient(circle at top, #3a1d5c, var(--bg) 70%);
+  color: var(--fg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1rem;
+}
+
+header, main, footer { width: 100%; max-width: 640px; }
+
+h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); margin: 0; color: var(--accent2); text-align: center; }
+.tagline { text-align: center; color: var(--muted); margin-top: .25rem; }
+
+label { display: block; margin: 1.5rem 0 .5rem; font-weight: 600; }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+input[type="text"] {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: .9rem 1rem;
+  font-size: 1.1rem;
+  border-radius: 12px;
+  border: 2px solid #4b2d75;
+  background: var(--card);
+  color: var(--fg);
+}
+
+input[type="text"]:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent2);
+  outline-offset: 3px;
+}
+
+/* Button shake intensity is driven by --shake (0 to 1) set from JS */
+.eat-btn {
+  --shake: 0;
+  padding: .9rem 1.4rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: shake calc(0.6s - var(--shake) * 0.45s) infinite linear;
+  transform-origin: center;
+}
+
+.eat-btn:hover { filter: brightness(1.1); }
+.eat-btn:active { transform: scale(.94); }
+
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  20% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
+  40% { transform: translate(calc(1px + var(--shake) * 4px), 0) rotate(calc(1deg + var(--shake) * 3deg)); }
+  60% { transform: translate(calc(-1px - var(--shake) * 4px), 0) rotate(calc(-1deg - var(--shake) * 3deg)); }
+  80% { transform: translate(calc(1px + var(--shake) * 4px), 0) rotate(calc(1deg + var(--shake) * 3deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eat-btn { animation: none; }
+  .chomper, .bite-item, .mouth { animation: none !important; }
+}
+
+.stage {
+  position: relative;
+  height: 150px;
+  margin: 1.5rem 0 .5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chomper {
+  font-size: 90px;
+  line-height: 1;
+  display: none;
+}
+.chomper.show { display: block; }
+.chomper.chomp { animation: chomp .5s ease-in-out 2; }
+
+.mouth { display: inline-block; }
+
+.bite-item {
+  position: absolute;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--accent2);
+  white-space: nowrap;
+  opacity: 0;
+}
+.bite-item.fly { animation: fly 1s ease-in forwards; }
+
+@keyframes chomp {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(.6) scaleX(1.1); }
+}
+
+@keyframes fly {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  60% { opacity: 1; transform: translateY(-20px) scale(1.2) rotate(10deg); }
+  100% { opacity: 0; transform: translateY(-40px) scale(.4) rotate(-20deg); }
+}
+
+.reaction {
+  min-height: 4.5rem;
+  font-size: 1.25rem;
+  text-align: center;
+  color: var(--accent2);
+  font-weight: 600;
+}
+
+section h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+
+.log {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.log li {
+  background: var(--card);
+  border-radius: 10px;
+  padding: .6rem .9rem;
+  border-left: 4px solid var(--accent);
+}
+.log li strong { color: var(--accent2); }
+.log li small { color: var(--muted); display: block; margin-top: .2rem; }
+.log .empty { color: var(--muted); border-left-color: transparent; }
+
+.counter { text-align: center; font-size: 1.2rem; margin-top: 1.5rem; }
+#count { font-weight: 800; color: var(--accent); }
+
+.link-btn {
+  display: block;
+  margin: .5rem auto 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: .95rem;
+}
+
+footer { text-align: center; color: var(--muted); font-size: .9rem; margin-top: 2.5rem; }
+footer a { color: var(--accent2); }

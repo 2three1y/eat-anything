@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Eat anything. Zero filter. Type it, eat it.">
+  <title>Eat Anything</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Eat Anything</h1>
+    <p class="tagline">Zero filter. Type it. Eat it.</p>
+  </header>
+
+  <main>
+    <form id="eat-form" autocomplete="off">
+      <label for="food-input">What do you want to eat?</label>
+      <div class="row">
+        <input id="food-input" name="food" type="text" placeholder="hotdog, car battery, uranium 235..." maxlength="120">
+        <button id="eat-btn" type="submit" class="eat-btn">Eat it</button>
+      </div>
+    </form>
+
+    <div id="stage" class="stage" aria-hidden="true">
+      <div id="chomper" class="chomper">
+        <span class="mouth"></span>
+      </div>
+      <div id="bite-item" class="bite-item"></div>
+    </div>
+
+    <p id="reaction" class="reaction" aria-live="polite"></p>
+
+    <section aria-labelledby="log-heading">
+      <h2 id="log-heading">Flavor Review Log</h2>
+      <ol id="log" class="log" aria-live="polite"></ol>
+    </section>
+
+    <p class="counter">Things Eaten: <span id="count" aria-live="polite">0</span></p>
+    <button id="reset-btn" type="button" class="link-btn">Reset history</button>
+  </main>
+
+  <footer>
+    <p>Open source. <a href="https://github.com/2three1y/eat-anything">Source on GitHub</a>.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
