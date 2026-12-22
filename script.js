@@ -247,6 +247,28 @@
         ],
         verdict: 'Crushing',
         audio: neutronHum
+      },
+      {
+        name: 'Tech & AI',
+        match: [/\b(grok|servers?|gpus?|datacenters?|h100|vram|motherboards?|rams?|circuits?)\b/],
+        notes: [
+          'Electric, buzzing, and it smells faintly of ozone. Thermal paste on the back of your teeth.',
+          'Tech & AI: a rack of fans spinning up inside your cheek. Neural static everywhere.'
+        ],
+        receipt: 'Ingested 80GB of VRAM and burning thermal paste.',
+        verdict: 'Overclocked',
+        audio: techAudio
+      },
+      {
+        name: 'Explosive',
+        match: [/\b(time ?bombs?|bombs?|c4|dynamite|explosives?|grenades?)\b/],
+        notes: [
+          'Ticking, then a flash of enamel. The clock was not joking.',
+          'Explosive: a timer in your mouth and a bang you will feel in your jaw for a week.'
+        ],
+        receipt: 'Ticking stopped. Your molars are now shrapnel.',
+        verdict: 'Ticking',
+        audio: bombAudio
       }
     ];
 
@@ -695,6 +717,39 @@
     function metalAudio(ctx, t) {
       fmBell(ctx, t, 330);
       teethGrind(ctx, t + 0.15);
+    }
+
+    // Tech & AI: electrical hum with buzz, a capacitor discharge sweep, then high-frequency crunch.
+    function techAudio(ctx, t) {
+      const hum = ctx.createOscillator();
+      const humGain = ctx.createGain();
+      hum.type = 'sawtooth';
+      hum.frequency.setValueAtTime(120, t);
+      humGain.gain.setValueAtTime(0.0001, t);
+      humGain.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+      humGain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      hum.connect(humGain).connect(ctx.destination);
+      hum.start(t);
+      hum.stop(t + 0.95);
+      tone(ctx, t + 0.9, 0.5, 'sawtooth', 2400, 60, 0.18);
+      for (let i = 0; i < 16; i++) {
+        noiseBurst(ctx, t + 1.2 + Math.random() * 0.5, 0.012, 'highpass', 6000 + Math.random() * 4000, 0.3, 2);
+      }
+    }
+
+    // Explosive: fast clock-tick beeps that speed up, a teeth crack, then a deep sub-bass thud.
+    function bombAudio(ctx, t) {
+      let at = t;
+      let gap = 0.16;
+      for (let i = 0; i < 8; i++) {
+        tone(ctx, at, 0.04, 'square', 1200, 1100, 0.12);
+        at += gap;
+        gap *= 0.82;
+      }
+      noiseBurst(ctx, at, 0.04, 'bandpass', 2500, 0.6, 3);
+      noiseBurst(ctx, at + 0.02, 0.08, 'highpass', 5000, 0.4, 2);
+      tone(ctx, at, 1.2, 'sine', 55, 28, 0.9);
+      noiseBurst(ctx, at, 0.6, 'lowpass', 180, 0.5, 1);
     }
 
     function addLog(entry) {
