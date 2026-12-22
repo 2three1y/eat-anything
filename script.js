@@ -168,17 +168,6 @@
 
     const HAZARDS = [
       {
-        name: 'Flesh',
-        match: [/\b(people|person|persons|humans?|man|men|woman|women|skin|flesh|eyeballs?|hair|corpses?)\b/],
-        notes: [
-          'Warm, give-y, and it squishes back. Your conscience is filing a complaint.',
-          'Flesh: soft outside, marrow-snap inside. Nobody at the table asked for this.'
-        ],
-        receipt: 'Wet, chewy, deeply illegal, yet nutritious.',
-        verdict: 'Squelchy',
-        audio: fleshAudio
-      },
-      {
         name: 'Metal',
         match: [/\b(metals?|iron|steel|lead|copper|aluminum|aluminium|brass|screws?|nails?|car batter(?:y|ies))\b/],
         notes: [
@@ -672,26 +661,6 @@
     function neutronHum(ctx, t) {
       tone(ctx, t, 1.8, 'sine', 40, 35, 0.5);
       tone(ctx, t, 1.5, 'sine', 4000, 1800, 0.06);
-    }
-
-    // Flesh: wet squelches, then a low marrow snap.
-    function squelch(ctx, t) {
-      for (let i = 0; i < 7; i++) {
-        const at = t + i * 0.11;
-        noiseBurst(ctx, at, 0.09, 'lowpass', 350 + Math.random() * 250, 0.5, 3);
-        tone(ctx, at, 0.1, 'sine', 220, 70, 0.18);
-      }
-    }
-
-    function marrowSnap(ctx, t) {
-      noiseBurst(ctx, t, 0.02, 'highpass', 3000, 0.6, 2);
-      tone(ctx, t, 0.15, 'triangle', 900, 300, 0.2);
-      noiseBurst(ctx, t + 0.03, 0.25, 'bandpass', 600, 0.2, 2);
-    }
-
-    function fleshAudio(ctx, t) {
-      squelch(ctx, t);
-      marrowSnap(ctx, t + 0.9);
     }
 
     // Metal: FM bell with a non-harmonic ratio (1.4), then teeth grinding.
