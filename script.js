@@ -158,13 +158,6 @@
         closer: 'Outstanding bite.'
       },
       {
-        match: ['car battery'],
-        action: 'swallow',
-        phrase: 'swallowed a whole car battery',
-        line: 'Our kitchen has never seen such digestive bravery.',
-        closer: 'Five stars across all tables.'
-      },
-      {
         match: ['uranium'],
         action: 'slurp',
         phrase: 'drank liquid uranium',
@@ -175,14 +168,26 @@
 
     const HAZARDS = [
       {
-        name: 'Car Battery',
-        match: ['car battery'],
+        name: 'Flesh',
+        match: [/\b(people|person|persons|humans?|man|men|woman|women|skin|flesh|eyeballs?|hair|corpses?)\b/],
         notes: [
-          '12 volts of pure electric tang. Spicy battery acid notes. Your teeth are tingling.',
-          'Car battery: sour, sparky, and faintly of a jump start gone wrong.'
+          'Warm, give-y, and it squishes back. Your conscience is filing a complaint.',
+          'Flesh: soft outside, marrow-snap inside. Nobody at the table asked for this.'
         ],
-        verdict: 'Electrifying',
-        audio: acidSizzle
+        receipt: 'Wet, chewy, deeply illegal, yet nutritious.',
+        verdict: 'Squelchy',
+        audio: fleshAudio
+      },
+      {
+        name: 'Metal',
+        match: [/\b(metals?|iron|steel|lead|copper|aluminum|aluminium|brass|screws?|nails?|car batter(?:y|ies))\b/],
+        notes: [
+          'Cold, sharp, and it rings when your teeth touch it. Faint taste of pennies.',
+          'Metal: a bell in your mouth that nobody asked to ring. Your fillings are on strike.'
+        ],
+        receipt: 'Tastes like raw iron and dental debt.',
+        verdict: 'Clangy',
+        audio: metalAudio
       },
       {
         name: 'Fiberglass Insulation',
@@ -414,7 +419,7 @@
     function findHazard(food) {
       const lower = food.toLowerCase();
       for (const h of HAZARDS) {
-        if (h.match.some((m) => lower.includes(m))) return h;
+        if (h.match.some((m) => (m instanceof RegExp ? m.test(lower) : lower.includes(m)))) return h;
       }
       return null;
     }
@@ -423,6 +428,10 @@
       const action = ACTIONS[actionKey];
       const name = food.length > 40 ? food.slice(0, 40) + '...' : food;
       const lower = food.toLowerCase();
+      const hz = findHazard(food);
+      if (hz && hz.receipt) {
+        return "You put " + name + " in your mouth. " + hz.receipt + " I'm proud of you chef.";
+      }
       const bespoke = CHEF_BESPOKE.find((b) => b.action === actionKey && b.match.some((m) => lower.includes(m)));
       if (bespoke) {
         return 'Order complete! You just ' + bespoke.phrase + '. ' + bespoke.line + ' ' + bespoke.closer;
@@ -663,6 +672,60 @@
     function neutronHum(ctx, t) {
       tone(ctx, t, 1.8, 'sine', 40, 35, 0.5);
       tone(ctx, t, 1.5, 'sine', 4000, 1800, 0.06);
+    }
+
+    // Flesh: wet squelches, then a low marrow snap.
+    function squelch(ctx, t) {
+      for (let i = 0; i < 7; i++) {
+        const at = t + i * 0.11;
+        noiseBurst(ctx, at, 0.09, 'lowpass', 350 + Math.random() * 250, 0.5, 3);
+        tone(ctx, at, 0.1, 'sine', 220, 70, 0.18);
+      }
+    }
+
+    function marrowSnap(ctx, t) {
+      noiseBurst(ctx, t, 0.02, 'highpass', 3000, 0.6, 2);
+      tone(ctx, t, 0.15, 'triangle', 900, 300, 0.2);
+      noiseBurst(ctx, t + 0.03, 0.25, 'bandpass', 600, 0.2, 2);
+    }
+
+    function fleshAudio(ctx, t) {
+      squelch(ctx, t);
+      marrowSnap(ctx, t + 0.9);
+    }
+
+    // Metal: FM bell with a non-harmonic ratio (1.4), then teeth grinding.
+    function fmBell(ctx, t, base) {
+      const carrier = ctx.createOscillator();
+      const modulator = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const gain = ctx.createGain();
+      carrier.type = 'sine';
+      modulator.type = 'sine';
+      carrier.frequency.setValueAtTime(base, t);
+      modulator.frequency.setValueAtTime(base * 1.4, t);
+      modGain.gain.setValueAtTime(base * 3, t);
+      modGain.gain.exponentialRampToValueAtTime(1, t + 1.2);
+      modulator.connect(modGain).connect(carrier.frequency);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+      carrier.connect(gain).connect(ctx.destination);
+      carrier.start(t);
+      modulator.start(t);
+      carrier.stop(t + 1.5);
+      modulator.stop(t + 1.5);
+    }
+
+    function teethGrind(ctx, t) {
+      for (let i = 0; i < 10; i++) {
+        noiseBurst(ctx, t + i * 0.06, 0.05, 'bandpass', 2200 + Math.random() * 1800, 0.3, 5);
+      }
+    }
+
+    function metalAudio(ctx, t) {
+      fmBell(ctx, t, 330);
+      teethGrind(ctx, t + 0.15);
     }
 
     function addLog(entry) {
