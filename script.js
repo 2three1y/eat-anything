@@ -453,6 +453,16 @@
       return 'Order complete! You just ' + action.verb + ' ' + name + '. ' + opener + ' ' + detail + ' ' + closer;
     }
 
+    // iOS/WebKit can leave the context 'suspended' or 'interrupted' after the tab is backgrounded.
+    // resume() only works inside a user gesture, so every sound path goes through here.
+    function resumeAudio() {
+      if (!audioCtx || audioCtx.state === 'running' || audioCtx.state === 'closed') return;
+      try {
+        const p = audioCtx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) { /* ignore */ }
+    }
+
     function getCtx() {
       try {
         if (!audioCtx) {
@@ -460,7 +470,7 @@
           if (!AC) return null;
           audioCtx = new AC();
         }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        resumeAudio();
         return audioCtx;
       } catch (e) {
         return null;
@@ -962,6 +972,17 @@
         });
       }
       setReaction('History cleared. Your stomach forgives you.', false);
+    });
+
+    // Returning from the home screen or another tab: resume the context so sounds keep working.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resumeAudio();
+    });
+    window.addEventListener('focus', resumeAudio);
+    window.addEventListener('pageshow', resumeAudio);
+    // Any real user gesture also unlocks audio on iOS.
+    ['pointerdown', 'touchend', 'keydown'].forEach((evt) => {
+      document.addEventListener(evt, resumeAudio, { passive: true });
     });
 
     renderLog();
